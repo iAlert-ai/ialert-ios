@@ -438,11 +438,11 @@ final class IAlertTests: XCTestCase {
         }
         XCTAssertEqual(ialert.deviceId, "dev_1")
 
-        let message = IAlertMessage(id: "n1", title: nil, body: nil, image: nil, data: ["ialert_type": .string("auth_request"), "auth_request_id": .string("01AUTH"), "number_matching": .string("1"), "ip": .string("5.160.1.2")], collapseId: nil, createdAt: nil, source: .push)
+        let message = IAlertMessage(id: "n1", title: nil, body: nil, image: nil, data: ["ialert_type": .string("auth_request"), "auth_request_id": .string("01AUTH"), "number_matching": .string("1"), "ip": .string("203.0.113.10")], collapseId: nil, createdAt: nil, source: .push)
         let info = AuthRequestInfo(message: message)
         XCTAssertEqual(info?.id, "01AUTH")
         XCTAssertEqual(info?.numberMatching, true)
-        XCTAssertEqual(info?.context, ["ip": "5.160.1.2"])
+        XCTAssertEqual(info?.context, ["ip": "203.0.113.10"])
     }
 
     func testApnsTokenIsRegisteredAsHex() async throws {

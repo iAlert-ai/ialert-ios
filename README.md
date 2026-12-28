@@ -38,7 +38,7 @@ struct MyApp: App {
 **Optional extras:**
 
 - **Custom sound:** add the sound file (`.caf`, `.aiff` or `.wav`, ≤ 30 s) to the app target, then send with `"sound": "order.caf"`. APNs plays it, and so do the local notifications from background sync. `"sound": "none"` is silent.
-- *Internet shutdown (APNs unreachable):* enable **Background Modes → Background fetch** and add `<bundle id>.ialert-sync` under `BGTaskSchedulerPermittedIdentifiers` in Info.plist. `start` then schedules the background Inbox sync and shows missed messages as local notifications. iOS decides when it runs, so delivery is delayed and not guaranteed; messages arrive at once whenever the app is open.
+- *While APNs is unavailable:* enable **Background Modes → Background fetch** and add `<bundle id>.ialert-sync` under `BGTaskSchedulerPermittedIdentifiers` in Info.plist. `start` then schedules the background Inbox sync and shows missed messages as local notifications. iOS decides when it runs, so delivery is delayed and not guaranteed; messages arrive at once whenever the app is open.
 - *Images:* add a Notification Service Extension (step 2 under *Native push* below).
 
 ## Notification links and deep links
@@ -146,7 +146,7 @@ final class NotificationService: IAlertNotificationService {}
 
 For every push, also while the app is closed, it tells iAlert that the notification reached the device, so the panel can show **delivered** and not only **accepted by Apple**. It also downloads `ialert.image` (HTTPS only) and attaches it to the notification. Without the extension, delivery is confirmed only when the app is open or opened.
 
-**3. While APNs is unreachable (internet shutdown).** iAlert keeps every message in the device Inbox. `registerBackgroundSync` lets iOS run a background refresh that pulls Inbox messages no channel delivered yet and shows them as local notifications, skipping any APNs already shows. In Info.plist add the identifier under `BGTaskSchedulerPermittedIdentifiers`, and enable *Background Modes → Background fetch*. **iOS decides when this runs** (depending on battery, network and how often the user opens the app), so during an outage messages arrive with a delay and are not guaranteed; when the app is open they arrive at once over the Gateway.
+**3. While APNs is unavailable.** iAlert keeps every message in the device Inbox. `registerBackgroundSync` lets iOS run a background refresh that pulls Inbox messages no channel delivered yet and shows them as local notifications, skipping any APNs already shows. In Info.plist add the identifier under `BGTaskSchedulerPermittedIdentifiers`, and enable *Background Modes → Background fetch*. **iOS decides when this runs** (depending on battery, network and how often the user opens the app), so during an outage messages arrive with a delay and are not guaranteed; when the app is open they arrive at once over the Gateway.
 
 ## Conversation notifications (sender photo)
 
