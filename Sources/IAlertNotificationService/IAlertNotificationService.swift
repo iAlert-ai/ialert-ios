@@ -3,6 +3,8 @@ import UserNotifications
 
 /// Notification Service Extension for iAlert pushes. Subclass it as your extension's principal
 /// class (`NSExtensionPrincipalClass`); nothing else is needed. It
+/// - confirms the delivery to iAlert, also while the app is closed, so the panel can tell
+///   "accepted by Apple" from "arrived on the device";
 /// - downloads `ialert.image` and attaches it, so the notification shows the picture;
 /// - turns a message with `ialert.sender` into a communication notification: the sender's
 ///   photo and name in place of the app icon (needs the "Communication Notifications"
@@ -31,7 +33,10 @@ open class IAlertNotificationService: UNNotificationServiceExtension {
         let sender = ServiceSender(ialert["sender"])
         let image = (ialert["image"] as? String).flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil }
 
+        let receipt = DeliveryReceipt.request(for: ialert)
+
         work = Task { [weak self] in
+            async let confirmed: Void = DeliveryReceipt.send(receipt)
             async let attachment = Self.attachment(from: image)
             async let avatar = CommunicationNotification.download(sender?.avatar)
 
@@ -44,6 +49,9 @@ open class IAlertNotificationService: UNNotificationServiceExtension {
             if let sender {
                 result = await CommunicationNotification.update(content, sender: sender, avatar: await avatar)
             }
+            self?.lock.withLock { self?.bestAttempt = result }
+            // iOS may suspend the extension as soon as the content is handed over.
+            await confirmed
             self?.finish(with: result)
         }
     }

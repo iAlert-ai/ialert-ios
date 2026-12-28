@@ -7,7 +7,7 @@ iAlert iOS SDK, a Swift Package with no dependencies (Foundation's `URLSession` 
 In Xcode: **File → Add Package Dependencies…** and enter `https://github.com/iAlert-ai/ialert-ios`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/iAlert-ai/ialert-ios", from: "0.8.0")
+.package(url: "https://github.com/iAlert-ai/ialert-ios", from: "0.9.0")
 // target dependency:
 .product(name: "IAlert", package: "ialert-ios")
 ```
@@ -93,6 +93,17 @@ try await ialert.unsubscribe()
 - `delivered` is acked automatically (`autoAckDelivered = false` turns it off). Report `read` / `clicked` yourself. Acks go over the socket when it is ready, otherwise over HTTP.
 - `IAlert.Configuration` lets you inject `storage` (defaults to `UserDefaults`), `transport` (`URLSession`), `webSocketFactory`, `apiURL`, `gatewayURL`, `autoConnect` and the ping/reconnect timings.
 
+## Verified users
+
+The public key can be read out of any app, so it cannot prove who is signed in. Sign the user id on your server with the app's identity secret (panel → app → **Verified users**) and pass both:
+
+```swift
+IAlert.login("user-42", hash: hashFromYourServer) // after sign-in
+IAlert.login(nil)                                // on sign-out
+```
+
+The hash is `hash_hmac('sha256', $userId, $identitySecret)` in PHP, or `createHmac("sha256", identitySecret).update(userId).digest("hex")` in Node.js. Never put the identity secret in the app. When the panel only accepts verified users, a missing or wrong hash is refused with `identity_hash_required` or `identity_hash_invalid`.
+
 ## Native push (APNs), images and outages
 
 **1. APNs.** Add the *Push Notifications* capability, put the app's `.p8` in the iAlert panel (environment **sandbox** for builds run from Xcode, **production** for TestFlight/App Store), then:
@@ -125,7 +136,7 @@ func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive respo
 }
 ```
 
-**2. Images.** Add a *Notification Service Extension* target, add the `IAlertNotificationService` product of this package to it, and make its principal class a subclass:
+**2. Delivery confirmation and images.** Add a *Notification Service Extension* target, add the `IAlertNotificationService` product of this package to it, and make its principal class a subclass:
 
 ```swift
 import IAlertNotificationService
@@ -133,7 +144,7 @@ import IAlertNotificationService
 final class NotificationService: IAlertNotificationService {}
 ```
 
-It downloads `ialert.image` (HTTPS only) and attaches it to the notification.
+For every push, also while the app is closed, it tells iAlert that the notification reached the device, so the panel can show **delivered** and not only **accepted by Apple**. It also downloads `ialert.image` (HTTPS only) and attaches it to the notification. Without the extension, delivery is confirmed only when the app is open or opened.
 
 **3. While APNs is unreachable (internet shutdown).** iAlert keeps every message in the device Inbox. `registerBackgroundSync` lets iOS run a background refresh that pulls Inbox messages no channel delivered yet and shows them as local notifications, skipping any APNs already shows. In Info.plist add the identifier under `BGTaskSchedulerPermittedIdentifiers`, and enable *Background Modes → Background fetch*. **iOS decides when this runs** (depending on battery, network and how often the user opens the app), so during an outage messages arrive with a delay and are not guaranteed; when the app is open they arrive at once over the Gateway.
 

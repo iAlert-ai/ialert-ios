@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+
+- **Delivery confirmation while the app is closed:** `IAlertNotificationService` tells iAlert that a push reached the device, so the panel can tell “accepted by Apple” from “delivered”. Nothing to change in an app that already has the extension; others add it as described in the README.
+- **Verified users:** `IAlert.login(_:hash:)`, `setExternalUserId(_:hash:)` and `DeviceFields.externalUserHash` takes the user id signed on your server, so nobody can register as someone else with the public key alone. Required when the app only accepts verified users.
+
 ## 0.8.0
 
 - **Device binding:** every registration sends `device_binding: true` and the stored `X-Device-Token`, so only this install can re-register its device. Another install that learns the push token or installation id (or a reinstall) gets a new, empty device instead of taking this one over (needs iAlert server with device binding).

@@ -48,10 +48,12 @@ public extension IAlert {
     }
 
     /// Set (or clear) the signed-in user of this device for `external_user_ids` targeting.
-    static func login(_ externalUserId: String?) {
+    /// `hash` is the id signed on your server (see "Verified users" in the README).
+    static func login(_ externalUserId: String?, hash: String? = nil) {
         AutoSetup.fields.externalUserId = externalUserId.map(JSONValue.string) ?? .null
+        AutoSetup.fields.externalUserHash = hash
         guard let shared else { return }
-        Task { _ = try? await shared.setExternalUserId(externalUserId) }
+        Task { _ = try? await shared.setExternalUserId(externalUserId, hash: hash) }
     }
 }
 

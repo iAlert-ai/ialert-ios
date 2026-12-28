@@ -4,7 +4,7 @@ import Foundation
 /// open while the app runs, syncs the Inbox after every (re)connect and hands
 /// each notification to listeners exactly once.
 public final class IAlert: @unchecked Sendable {
-    public static let sdkVersion = "0.8.0"
+    public static let sdkVersion = "0.9.0"
 
     public struct Configuration {
         /// Public key of the app (`ia_pk_…`).
@@ -113,9 +113,11 @@ public final class IAlert: @unchecked Sendable {
         try await update(DeviceFields(tags: tags))
     }
 
+    /// Link this device to a user, or unlink it with nil. `hash` is the id signed on your server;
+    /// it is required when the app only accepts verified users.
     @discardableResult
-    public func setExternalUserId(_ externalUserId: String?) async throws -> Device {
-        try await update(DeviceFields(externalUserId: .some(externalUserId)))
+    public func setExternalUserId(_ externalUserId: String?, hash: String? = nil) async throws -> Device {
+        try await update(DeviceFields(externalUserId: .some(externalUserId), externalUserHash: hash))
     }
 
     /// Stop receiving notifications; call `register()` to subscribe again.
@@ -342,7 +344,10 @@ public final class IAlert: @unchecked Sendable {
     private static func body(for fields: DeviceFields) throws -> [String: JSONValue] {
         var body: [String: JSONValue] = [:]
 
-        if let externalUserId = fields.externalUserId { body["external_user_id"] = externalUserId }
+        if let externalUserId = fields.externalUserId {
+            body["external_user_id"] = externalUserId
+            if externalUserId != .null, let hash = fields.externalUserHash { body["external_user_hash"] = .string(hash) }
+        }
 
         if let tags = fields.tags {
             let invalid = tags.keys.filter { key in

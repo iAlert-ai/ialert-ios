@@ -11,6 +11,6 @@ let package = Package(
     targets: [
         .target(name: "IAlert"),
         .target(name: "IAlertNotificationService"),
-        .testTarget(name: "IAlertTests", dependencies: ["IAlert"]),
+        .testTarget(name: "IAlertTests", dependencies: ["IAlert", "IAlertNotificationService"]),
     ]
 )

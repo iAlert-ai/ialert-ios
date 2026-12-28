@@ -141,13 +141,16 @@ public enum ConnectionState: String, Sendable { case idle, connecting, ready, cl
 /// Fields for `register` / `update`. `nil` leaves a field unchanged; a tag set to `.null` is removed.
 public struct DeviceFields: Sendable {
     public var externalUserId: JSONValue?
+    /// The user id signed on your server (HMAC-SHA256 with the app's identity secret). Sent only together with an `externalUserId`.
+    public var externalUserHash: String?
     public var tags: [String: JSONValue]?
     public var locale: String?
     public var timezone: String?
     public var appVersion: String?
 
-    public init(externalUserId: String?? = nil, tags: [String: JSONValue]? = nil, locale: String? = nil, timezone: String? = nil, appVersion: String? = nil) {
+    public init(externalUserId: String?? = nil, tags: [String: JSONValue]? = nil, locale: String? = nil, timezone: String? = nil, appVersion: String? = nil, externalUserHash: String? = nil) {
         self.externalUserId = externalUserId.map { $0.map(JSONValue.string) ?? .null }
+        self.externalUserHash = externalUserHash
         self.tags = tags
         self.locale = locale
         self.timezone = timezone

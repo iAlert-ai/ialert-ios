@@ -1,5 +1,6 @@
 import Foundation
 @testable import IAlert
+@testable import IAlertNotificationService
 import XCTest
 
 // MARK: Doubles
@@ -201,6 +202,19 @@ final class IAlertTests: XCTestCase {
         return try IAlert(configuration: configuration)
     }
 
+    func testTheSignedUserIdTravelsOnlyWithAUserId() async throws {
+        let transport = FakeTransport(registerResponder, { $0.method == "PATCH" ? (200, ["data": ["id": "dev_1", "platform": "ios", "tags": [:]]]) : nil })
+        let ialert = try sdk(transport, autoConnect: false)
+
+        try await ialert.register(fields: DeviceFields(externalUserId: "user-42", externalUserHash: "abc"))
+        try await ialert.setExternalUserId(nil, hash: "abc")
+        try await ialert.setExternalUserId("user-43", hash: "def")
+
+        XCTAssertEqual(transport.requests[0].body?["external_user_hash"], "abc")
+        XCTAssertEqual(transport.requests[1].body, ["external_user_id": .null])
+        XCTAssertEqual(transport.requests[2].body, ["external_user_id": "user-43", "external_user_hash": "def"])
+    }
+
     func testRefusesSecretKeys() {
         XCTAssertThrowsError(try IAlert(publicKey: "ia_sk_live_x")) { error in
             XCTAssertEqual((error as? IAlertError)?.code, "invalid_public_key")
@@ -221,7 +235,7 @@ final class IAlertTests: XCTestCase {
         XCTAssertTrue(body["push_token"]?.stringValue?.hasPrefix("ia_ios_") == true)
         XCTAssertEqual(body["external_user_id"], "user-42")
         XCTAssertEqual(body["tags"], .object(["plan": "gold"]))
-        XCTAssertEqual(body["sdk_version"], "0.8.0")
+        XCTAssertEqual(body["sdk_version"], "0.9.0")
         XCTAssertEqual(transport.requests[1].body?["push_token"], body["push_token"])
         XCTAssertEqual(body["device_binding"], true)
         XCTAssertNil(first.headers["X-Device-Token"])
@@ -547,3 +561,20 @@ final class FakeNotifier: LocalNotifier, @unchecked Sendable {
     }
 }
 
+final class DeliveryReceiptTests: XCTestCase {
+    func testConfirmsTheDeliveryAtTheAddressInThePush() throws {
+        let request = try XCTUnwrap(DeliveryReceipt.request(for: ["id": "ntf_1", "receipt_url": "https://api.ialert.ir/api/v1/receipts/abc.def"]))
+
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.ialert.ir/api/v1/receipts/abc.def")
+        XCTAssertEqual(request.httpBody, Data(#"{"event":"delivered"}"#.utf8))
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertLessThanOrEqual(request.timeoutInterval, 5)
+    }
+
+    func testSendsNothingWithoutASecureAddress() {
+        for payload: [String: Any] in [[:], ["receipt_url": 5], ["receipt_url": ""], ["receipt_url": "http://api.ialert.ir/x"]] {
+            XCTAssertNil(DeliveryReceipt.request(for: payload))
+        }
+    }
+}
